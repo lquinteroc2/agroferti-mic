@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, leerReferencias, repositorioProductos } from '../lib/db';
-import { atajoPorId, INICIO, responderTexto, tema, type Bloque } from '../lib/asistente';
+import { atajoPorId, entenderCharla, INICIO, responderTexto, tema, type Bloque } from '../lib/asistente';
 import { nombrePaso, pasoActual, posicionPaso, type AvanceLote } from '../lib/avance';
 import { pesos } from '../lib/formato';
 import { terminoGlosario } from '../lib/glosario';
@@ -108,10 +108,14 @@ export function Asistente({ avances, onIr }: { avances?: Map<string, AvanceLote>
     })}</ul>;
   }
 
+  /** Lo escrito: primero la charla (saludos, gracias, despedidas); si hay una pregunta, la responde el buscador. */
   function respuestaLibre(consulta: string) {
-    const r = responderTexto(consulta, datos);
+    const { charla, prefijo, resto } = entenderCharla(consulta);
+    if (charla) return <p>{charla.texto}</p>;
+    const r = responderTexto(resto, datos);
     const nada = !r.atajo && !r.termino && !r.fertilizantes.length && !r.lotes.length;
     return <>
+      {prefijo && <p>{prefijo}</p>}
       {nada && <p>No encontré eso en la app. Prueba con otras palabras (por ejemplo el nombre del fertilizante o lo que quieres hacer) o elige un tema.</p>}
       {r.lotes.map(l => <p key={l.id}><strong>{l.nombre}</strong>{avances?.get(l.id) && <>: {avances.get(l.id)!.siguiente.texto}</>} <button type="button" className="link-button" onClick={() => ir({ vista: 'detalle', loteId: l.id })}>Abrir el lote</button></p>)}
       {r.termino && <p className="asistente-termino"><strong>{r.termino.termino}:</strong> {r.termino.definicion}{r.termino.ejemplo && <> Por ejemplo: {r.termino.ejemplo}</>}</p>}
@@ -124,10 +128,12 @@ export function Asistente({ avances, onIr }: { avances?: Map<string, AvanceLote>
   }
 
   const ultimoMensaje = mensajes[mensajes.length - 1];
+  const entendido = ultimoMensaje.de === 'asistente' && 'consulta' in ultimoMensaje ? entenderCharla(ultimoMensaje.consulta) : undefined;
   const opciones = ultimoMensaje.de !== 'asistente' ? [] : 'tema' in ultimoMensaje
     ? tema(ultimoMensaje.tema).opciones
-    : responderTexto(ultimoMensaje.consulta, datos).temas;
-  const enBuscador = ultimoMensaje.de === 'asistente' && 'consulta' in ultimoMensaje ? ultimoMensaje.consulta : undefined;
+    : entendido?.charla ? entendido.charla.opciones : responderTexto(entendido?.resto ?? '', datos).temas;
+  const enBuscador = entendido && !entendido.charla ? entendido.resto : undefined;
+  const despedida = entendido?.charla?.tipo === 'despedida';
 
   return <>
     {!abierto && <button ref={boton} type="button" className="asistente-boton" aria-expanded={false} aria-controls="asistente" onClick={abrir}>
@@ -146,6 +152,7 @@ export function Asistente({ avances, onIr }: { avances?: Map<string, AvanceLote>
         {ultimoMensaje.de === 'asistente' && <div className="asistente-opciones" role="group" aria-label="Elige un tema">
           {opciones.map(id => <button key={id} type="button" onClick={() => elegir(id)}>{tema(id).boton}</button>)}
           {enBuscador && <button type="button" onClick={() => ir({ vista: 'buscar', texto: enBuscador })}>Ver todo en el buscador</button>}
+          {despedida && <button type="button" onClick={cerrar}>Cerrar el asistente</button>}
           {!('tema' in ultimoMensaje && ultimoMensaje.tema === INICIO) && <button type="button" className="asistente-inicio" onClick={() => elegir(INICIO)}>Volver al inicio</button>}
         </div>}
       </div>

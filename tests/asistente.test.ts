@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { INICIO, TEMAS, atajoPorId, responderTexto, tema, temasParecidos } from '../src/lib/asistente.ts';
+import { INICIO, TEMAS, atajoPorId, entenderCharla, responderTexto, tema, temasParecidos } from '../src/lib/asistente.ts';
 import { terminoGlosario } from '../src/lib/glosario.ts';
 import { ARCHIVOS_REFERENCIAS, filasParaLaApp, validarReferencias } from '../src/lib/paqueteReferencias.ts';
 import type { FertilizanteReferencia } from '../src/lib/referencias.ts';
@@ -53,4 +53,39 @@ test('asistente: lo escrito se responde con el buscador y sugiere temas parecido
   assert.equal(nada.atajo, undefined);
   assert.equal(nada.termino, undefined);
   assert.deepEqual([nada.fertilizantes.length, nada.lotes.length, nada.temas.length], [0, 0, 0], 'sin coincidencias no adivina');
+});
+
+test('asistente: entiende saludos, gracias, despedidas y frases cortas', () => {
+  const tipo = (texto: string) => entenderCharla(texto).charla?.tipo;
+  assert.equal(tipo('gracias a la app'), 'gracias', 'el mensaje que no entendía');
+  assert.equal(tipo('Muchas gracias!!'), 'gracias');
+  assert.equal(tipo('graciasss'), 'gracias', 'aunque se repitan letras');
+  assert.equal(tipo('Hola'), 'saludo');
+  assert.equal(tipo('holaaa asistente'), 'saludo');
+  assert.match(entenderCharla('Buenas tardes').charla!.texto, /^¡Buenas tardes!/, 'responde con el mismo saludo');
+  assert.equal(tipo('¿cómo estás?'), 'estado');
+  assert.equal(tipo('chao'), 'despedida');
+  assert.match(entenderCharla('gracias, chao').charla!.texto, /^¡Con gusto! ¡Hasta pronto!/);
+  assert.equal(tipo('ok'), 'afirmacion');
+  assert.equal(tipo('listo, perfecto'), 'afirmacion');
+  assert.equal(tipo('no'), 'negacion');
+  assert.equal(tipo('no gracias'), 'negacion');
+  assert.equal(tipo('no entiendo'), 'ayuda');
+  assert.equal(tipo('ayuda por favor'), 'ayuda');
+  assert.equal(tipo('¿eres una IA?'), 'quien');
+  assert.match(entenderCharla('¿eres una IA?').charla!.texto, /No soy una inteligencia artificial/);
+  assert.equal(tipo('no sirve'), 'queja');
+  for (const id of entenderCharla('hola').charla!.opciones) assert.ok(TEMAS.some(x => x.id === id));
+});
+
+test('asistente: con saludo y pregunta, saluda y responde la pregunta', () => {
+  const r = entenderCharla('Hola, ¿cuánto cuesta la urea?');
+  assert.equal(r.charla, undefined);
+  assert.equal(r.prefijo, '¡Hola!');
+  assert.ok(responderTexto(r.resto, datos).fertilizantes.length > 0);
+  assert.equal(entenderCharla('buenos días, ¿qué es un bulto?').prefijo, '¡Buenos días!');
+  // Sin charla, lo escrito pasa entero al buscador; "si" o "no" dentro de una pregunta no la cambian.
+  assert.deepEqual(entenderCharla('urea'), { resto: 'urea' });
+  assert.equal(entenderCharla('si aplico urea').charla, undefined);
+  assert.equal(entenderCharla('no encuentro la urea').charla, undefined);
 });

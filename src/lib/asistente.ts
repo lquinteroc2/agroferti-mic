@@ -6,7 +6,7 @@
  * servidor y funciona sin internet.
  */
 import { ATAJOS, buscarEnApp, mismaRaiz, palabrasDeBusqueda, type Atajo } from './buscador.ts';
-import type { TerminoGlosario } from './glosario.ts';
+import { normalizarBusqueda, type TerminoGlosario } from './glosario.ts';
 import type { FertilizanteReferencia } from './referencias.ts';
 
 export type Bloque =
@@ -164,4 +164,95 @@ export function responderTexto<L extends { id: string; nombre: string; ubicacion
   const fertilizantes = r.fertilizantes.slice(0, 3);
   const mostrados = (r.atajos.length ? 1 : 0) + (r.glosario.length ? 1 : 0) + fertilizantes.length + r.lotes.length;
   return { atajo: r.atajos[0], termino: r.glosario[0], fertilizantes, lotes: r.lotes, temas: temasParecidos(texto), enBuscador: Math.max(0, r.total - mostrados) };
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Charla: saludos, gracias, despedidas y frases cortas (28 de noviembre de 2026). Se reconocen por
+ * frases escritas aquí, sin tildes ni mayúsculas y aunque se repitan letras ("holaaa", "graciasss").
+ * Si además hay una pregunta ("hola, ¿cuánto cuesta la urea?"), se saluda y se responde la pregunta.
+ * --------------------------------------------------------------------------------------------- */
+
+export type TipoCharla = 'saludo' | 'estado' | 'gracias' | 'despedida' | 'afirmacion' | 'negacion' | 'ayuda' | 'quien' | 'queja';
+
+const FRASES: Record<TipoCharla, string[]> = {
+  saludo: ['hola', 'holi', 'buenas', 'buenos dias', 'buen dia', 'buenas tardes', 'buenas noches', 'hey', 'ey', 'quiubo', 'quihubo', 'que mas', 'saludos', 'alo', 'hello', 'hi'],
+  estado: ['como estas', 'como esta', 'como esta usted', 'que tal', 'como vas', 'como te va', 'como le va', 'todo bien'],
+  gracias: ['gracias', 'muchas gracias', 'mil gracias', 'te agradezco', 'le agradezco', 'agradecido', 'agradecida', 'muy amable', 'que amable', 'thanks', 'grax'],
+  despedida: ['chao', 'chau', 'adios', 'hasta luego', 'hasta pronto', 'hasta manana', 'hasta la proxima', 'nos vemos', 'bye', 'me voy', 'feliz dia', 'feliz tarde', 'feliz noche', 'que te vaya bien', 'que le vaya bien'],
+  afirmacion: ['ok', 'okey', 'okay', 'listo', 'vale', 'dale', 'bueno', 'bien', 'muy bien', 'perfecto', 'entendido', 'entiendo', 'ya entendi', 'claro', 'si', 'de una', 'excelente', 'genial', 'super', 'chevere', 'bacano'],
+  negacion: ['no', 'nada', 'nada mas', 'no gracias', 'ya no', 'eso es todo', 'es todo', 'ninguno', 'ninguna'],
+  ayuda: ['ayuda', 'ayudame', 'ayudeme', 'auxilio', 'no entiendo', 'no se', 'no se que hacer', 'estoy perdido', 'estoy perdida', 'que hago', 'por donde empiezo', 'necesito ayuda'],
+  quien: ['quien eres', 'quien es usted', 'que eres', 'como te llamas', 'como se llama', 'eres un robot', 'eres una ia', 'eres inteligencia artificial', 'eres humano', 'eres una persona', 'eres real'],
+  queja: ['no sirve', 'no funciona', 'no entiendes', 'no me entiendes', 'no me entiende', 'malo', 'mala', 'pesimo', 'que mal', 'no me sirve']
+};
+
+/** Palabras que acompañan la charla y no son una pregunta ("gracias a la app", "hola asistente"). */
+const RELLENO = new Set(['app', 'asistente', 'agroferti', 'mic', 'favor', 'porfa', 'porfavor', 'muy', 'pues', 'amigo', 'amiga', 'senor', 'senora', 'don', 'dona', 'todo', 'todos', 'ayuda', 'otra', 'vez', 'tambien', 'igualmente']);
+
+/** Si hay varias, cuál se responde (las demás se suman como saludo o agradecimiento al comienzo). */
+const PRIORIDAD: TipoCharla[] = ['despedida', 'gracias', 'queja', 'quien', 'ayuda', 'estado', 'negacion', 'afirmacion', 'saludo'];
+
+/** Sin letras repetidas seguidas ("holaaa" → "hola"); se aplica igual a lo escrito y a las frases. */
+const colapsar = (p: string) => p.replace(/(.)\1+/g, '$1');
+const palabrasSueltas = (texto: string) => normalizarBusqueda(texto).split(/[^a-z0-9]+/).filter(Boolean);
+
+/** Frases de cada tipo en palabras ya colapsadas, de la más larga a la más corta. */
+const FRASES_ORDENADAS = (Object.entries(FRASES) as Array<[TipoCharla, string[]]>)
+  .flatMap(([tipo, frases]) => frases.map(f => ({ tipo, palabras: f.split(' ').map(colapsar) })))
+  .sort((a, b) => b.palabras.length - a.palabras.length);
+
+export interface Charla { tipo: TipoCharla; texto: string; opciones: string[] }
+
+/** Saludo según la hora que la persona nombró ("buenas tardes" → "¡Buenas tardes!"). */
+function saludoDe(palabras: string[]): string {
+  if (palabras.includes('dias') || palabras.includes('dia')) return '¡Buenos días!';
+  if (palabras.includes('tardes')) return '¡Buenas tardes!';
+  if (palabras.includes('noches')) return '¡Buenas noches!';
+  return '¡Hola!';
+}
+
+const OPCIONES_INICIO = (): string[] => tema(INICIO).opciones;
+
+function respuestaCharla(tipo: TipoCharla, tipos: Set<TipoCharla>, palabras: string[]): Charla {
+  const saludo = saludoDe(palabras);
+  switch (tipo) {
+    case 'saludo': return { tipo, texto: `${saludo} Soy el asistente de AgroFerti MIC. ¿En qué te ayudo? Elige un tema o escribe tu pregunta.`, opciones: OPCIONES_INICIO() };
+    case 'estado': return { tipo, texto: `${tipos.has('saludo') ? `${saludo} ` : ''}¡Muy bien, gracias por preguntar! ¿En qué te ayudo con tu cultivo?`, opciones: OPCIONES_INICIO() };
+    case 'gracias': return { tipo, texto: '¡Con gusto! Si necesitas algo más, aquí estoy.', opciones: ['mi-lote', 'pasos'] };
+    case 'despedida': return { tipo, texto: `${tipos.has('gracias') ? '¡Con gusto! ' : ''}¡Hasta pronto! Que te vaya muy bien con tu cultivo. Cuando quieras, toca «Asistente» otra vez.`, opciones: [] };
+    case 'afirmacion': return { tipo, texto: 'Listo. ¿Algo más? Elige un tema o escribe tu pregunta.', opciones: OPCIONES_INICIO() };
+    case 'negacion': return { tipo, texto: 'Está bien. Si después tienes una duda, aquí estoy.', opciones: [] };
+    case 'ayuda': return { tipo, texto: `${tipos.has('saludo') ? `${saludo} ` : ''}Tranquilo, te ayudo. Para empezar, mira qué le falta a tu lote o cómo se usa la app. También puedes escribir una palabra, por ejemplo «urea» o «bulto».`, opciones: ['mi-lote', 'pasos', 'que-es'] };
+    case 'quien': return { tipo, texto: 'Soy el asistente de AgroFerti MIC. No soy una inteligencia artificial: respondo con lo que está en la app (el glosario, cómo hacer cada cosa y los datos de tus lotes); por eso no invento respuestas.', opciones: ['que-es', 'pasos'] };
+    case 'queja': return { tipo, texto: 'Lo siento, no te entendí. Prueba con pocas palabras, por ejemplo «urea», «bulto» o «cerrar ciclo», o elige un tema.', opciones: OPCIONES_INICIO() };
+  }
+}
+
+/**
+ * Separa la charla de la pregunta. Solo charla ("gracias a la app"): `charla` con la respuesta. Charla
+ * y pregunta ("hola, ¿cuánto cuesta la urea?"): `prefijo` para saludar o agradecer y `resto` con la
+ * pregunta. Sin charla: `resto` es lo escrito.
+ */
+export function entenderCharla(texto: string): { charla?: Charla; prefijo?: string; resto: string } {
+  const originales = palabrasSueltas(texto);
+  const palabras = originales.map(colapsar);
+  const usada = palabras.map(() => false);
+  const tipos = new Set<TipoCharla>();
+  for (const f of FRASES_ORDENADAS) {
+    for (let i = 0; i + f.palabras.length <= palabras.length; i++) {
+      if (f.palabras.every((p, j) => !usada[i + j] && palabras[i + j] === p)) {
+        f.palabras.forEach((_, j) => { usada[i + j] = true; });
+        tipos.add(f.tipo);
+      }
+    }
+  }
+  const resto = originales.filter((_, i) => !usada[i]).join(' ');
+  if (!tipos.size) return { resto: texto };
+  const contenido = palabrasDeBusqueda(resto).filter(p => !RELLENO.has(p));
+  if (!contenido.length) {
+    const tipo = PRIORIDAD.find(t => tipos.has(t))!;
+    return { charla: respuestaCharla(tipo, tipos, palabras), resto: '' };
+  }
+  const prefijo = tipos.has('saludo') ? saludoDe(palabras) : tipos.has('gracias') ? '¡Con gusto!' : tipos.has('ayuda') ? 'Te ayudo.' : undefined;
+  return { prefijo, resto };
 }
