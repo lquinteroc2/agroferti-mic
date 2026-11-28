@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { FichaLote } from './components/FichaLote';
+import { Buscador, type DestinoBusqueda } from './components/Buscador';
 import { Encabezado, Logo, saludoDe } from './components/Encabezado';
 import { InformeGeneral } from './components/InformeGeneral';
 import { InformeLote } from './components/InformeLote';
@@ -31,9 +32,13 @@ function useEnLinea(): boolean {
   }, () => navigator.onLine);
 }
 
-type Vista = 'inicio' | 'nuevo' | 'editar' | 'detalle' | 'informe' | 'informe-general' | 'productos' | 'ayuda' | 'glosario' | 'cuenta';
-/** En la ficha del lote, `paso` es el paso abierto; sin él, la vista general con los cinco pasos. */
-interface Pantalla { vista: Vista; loteId: string | null; paso?: IdPaso }
+type Vista = 'inicio' | 'nuevo' | 'editar' | 'detalle' | 'informe' | 'informe-general' | 'productos' | 'ayuda' | 'glosario' | 'cuenta' | 'buscar';
+/**
+ * En la ficha del lote, `paso` es el paso abierto; sin él, la vista general con los cinco pasos.
+ * Desde el buscador: `consulta` (búsqueda ya escrita en Buscar fertilizantes o en el glosario) y
+ * `productoId` (producto abierto en Mis productos).
+ */
+interface Pantalla { vista: Vista; loteId: string | null; paso?: IdPaso; consulta?: string; productoId?: string }
 /** Pantallas de un lote; las demás no guardan el lote, para reconocerlas al volver (p. ej. Mis lotes). */
 const VISTAS_DE_LOTE = new Set<Vista>(['detalle', 'editar', 'informe']);
 const mismaPantalla = (a: Pantalla, b: Pantalla) => a.vista === b.vista && a.loteId === b.loteId && a.paso === b.paso;
@@ -42,6 +47,9 @@ export default function App() {
   const [vista, setVista] = useState<Vista>('inicio');
   const [loteId, setLoteId] = useState<string | null>(null);
   const [paso, setPaso] = useState<IdPaso | undefined>(undefined);
+  const [llegada, setLlegada] = useState<{ consulta?: string; productoId?: string }>({});
+  /** Lo escrito en el buscador: se conserva al ir a un resultado y volver. */
+  const [textoBusqueda, setTextoBusqueda] = useState('');
   const [mensaje, setMensaje] = useState('');
   const [mensajeEsError, setMensajeEsError] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -80,6 +88,7 @@ export default function App() {
     setMensajeEsError(aviso?.error ?? false);
     setLoteId(p.loteId);
     setPaso(p.paso);
+    setLlegada({ consulta: p.consulta, productoId: p.productoId });
     setVista(p.vista);
   }
 
@@ -87,7 +96,7 @@ export default function App() {
     reemplazarPantalla(pila.current[0]);
     alVolver(estado => {
       const p = estado as Partial<Pantalla> | null;
-      const destino: Pantalla | undefined = p?.vista ? { vista: p.vista, loteId: p.loteId ?? null, paso: p.paso } : undefined;
+      const destino: Pantalla | undefined = p?.vista ? { vista: p.vista, loteId: p.loteId ?? null, paso: p.paso, consulta: p.consulta, productoId: p.productoId } : undefined;
       // Un "atrás" puede saltar varias pantallas (p. ej. al eliminar un lote): la pila queda hasta el destino.
       const pila_ = pila.current;
       let i = pila_.length - 2;
@@ -102,8 +111,8 @@ export default function App() {
    * Cambia de pantalla. Si el destino es la pantalla anterior, equivale a "atrás" (así el historial
    * no se llena de pantallas repetidas). Con reemplazar, la pantalla actual no queda en el historial.
    */
-  function ir(v: Vista, lote: string | null = loteId, { aviso, reemplazar = false, paso }: { aviso?: { texto: string; error?: boolean }; reemplazar?: boolean; paso?: IdPaso } = {}) {
-    const destino: Pantalla = { vista: v, loteId: VISTAS_DE_LOTE.has(v) ? lote : null, paso: v === 'detalle' ? paso : undefined };
+  function ir(v: Vista, lote: string | null = loteId, { aviso, reemplazar = false, paso, consulta, productoId }: { aviso?: { texto: string; error?: boolean }; reemplazar?: boolean; paso?: IdPaso; consulta?: string; productoId?: string } = {}) {
+    const destino: Pantalla = { vista: v, loteId: VISTAS_DE_LOTE.has(v) ? lote : null, paso: v === 'detalle' ? paso : undefined, consulta, productoId };
     avisoPendiente.current = aviso ? { texto: aviso.texto, error: aviso.error ?? false } : null;
     const anterior = pila.current.at(-2);
     if (!reemplazar && anterior && mismaPantalla(anterior, destino)) {
@@ -124,6 +133,15 @@ export default function App() {
   function volverAlLote(opciones: { aviso?: { texto: string } } = {}) {
     const anterior = pila.current.at(-2);
     ir('detalle', loteId, { ...opciones, paso: anterior?.vista === 'detalle' && anterior.loteId === loteId ? anterior.paso : undefined });
+  }
+
+  /** Lleva a un resultado del buscador. */
+  function irDesdeBusqueda(d: DestinoBusqueda) {
+    if (d.vista === 'detalle') ir('detalle', d.loteId, { paso: d.paso });
+    else if (d.vista === 'informe') ir('informe', d.loteId);
+    else if (d.vista === 'productos') ir('productos', null, { consulta: d.catalogo, productoId: d.productoId });
+    else if (d.vista === 'glosario') ir('glosario', null, { consulta: d.texto });
+    else ir(d.vista, null);
   }
 
   async function guardarLote(datos: DatosLote, versionInicial?: string) {
@@ -192,8 +210,8 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <Encabezado seccion={vista === 'productos' || vista === 'ayuda' ? vista : vista === 'glosario' ? 'ayuda' : vista === 'cuenta' ? 'cuenta' : 'inicio'}
-        enRaiz={vista === 'inicio' || vista === 'productos' || vista === 'ayuda' || vista === 'cuenta'} onIr={ir} estado={estadoNube} enLinea={enLinea} />
+      <Encabezado seccion={vista === 'productos' || vista === 'ayuda' || vista === 'buscar' ? vista : vista === 'glosario' ? 'ayuda' : vista === 'cuenta' ? 'cuenta' : 'inicio'}
+        enRaiz={vista === 'inicio' || vista === 'productos' || vista === 'ayuda' || vista === 'cuenta' || vista === 'buscar'} onIr={s => ir(s)} estado={estadoNube} enLinea={enLinea} />
 
       <main className="container main-content">
         {practica && <div role="status" className="notice notice-practica"><span aria-hidden="true">!</span><span>Modo práctica: lo nuevo que registres se marca como <strong>EJEMPLO</strong>. <button type="button" className="link-button" onClick={() => ir('cuenta')}>Desactivarlo en Mi cuenta</button></span></div>}
@@ -239,7 +257,8 @@ export default function App() {
 
         {vista === 'informe' && activo && <InformeLote lote={activo} onVolver={() => volverAlLote()} />}
         {vista === 'informe-general' && <InformeGeneral usuario={estadoNube.usuario.nombre ? `${estadoNube.usuario.nombre} (${estadoNube.usuario.email})` : saludoDe(estadoNube.usuario)} onVolver={() => ir('inicio')} />}
-        {vista === 'productos' && <ProductosSeccion key={visita} />}
+        {vista === 'productos' && <ProductosSeccion key={visita} inicial={llegada.consulta !== undefined || llegada.productoId ? { catalogo: llegada.consulta, productoId: llegada.productoId } : undefined} />}
+        {vista === 'buscar' && <Buscador texto={textoBusqueda} onTexto={setTextoBusqueda} avances={avances} onIr={irDesdeBusqueda} />}
 
         {vista === 'ayuda' && <div className="page-narrow help"><div className="section-kicker">GUÍA PARA EL PRODUCTOR</div><h1>Cómo funciona AgroFerti MIC</h1><p className="muted">Organiza la información de tus lotes y registra lo que realmente pasa en el campo. Funciona en el celular y en el computador, también sin internet. Cada lote se trabaja en cinco pasos. Al abrir un lote ves los cinco, con lo que ya hiciste y el que te toca ahora, marcado con <strong>Ahora</strong>. Abre un paso para trabajar en él; al final de cada paso hay botones para ir al anterior o al siguiente.</p>
           <div className="ayuda-glosario"><p>¿Hay una palabra que no entiendes? El glosario explica cada término de la app.</p><button className="btn btn-outline" onClick={() => ir('glosario')}>Abrir el glosario</button></div>
@@ -251,7 +270,9 @@ export default function App() {
           <div className="info-box"><strong>Tus datos:</strong> se guardan en este dispositivo y en tu cuenta en la nube (con tu autorización), así no se pierden si cambias de dispositivo. La app funciona sin internet y se sincroniza cuando hay conexión. Para tenerlos en papel o en PDF, usa <strong>Informe para el productor</strong> en la ficha de cada lote. Puedes borrar tus datos de la nube en <strong>Mi cuenta</strong>: toca tu nombre o tu foto, arriba.</div>
           <div className="detalle-botones"><button className="btn btn-primary" onClick={() => ir('inicio')}>Ir a mis lotes</button><button className="btn btn-outline" onClick={() => ir('glosario')}>Abrir el glosario</button></div>
         </div>}
-        {vista === 'glosario' && <Glosario onVolver={() => ir('ayuda')} />}
+        {vista === 'glosario' && (pila.current.at(-2)?.vista === 'buscar'
+          ? <Glosario key={visita} textoInicial={llegada.consulta} textoVolver="Volver al buscador" onVolver={() => ir('buscar')} />
+          : <Glosario key={visita} textoInicial={llegada.consulta} onVolver={() => ir('ayuda')} />)}
         {((vista === 'editar' || vista === 'detalle' || vista === 'informe') && !activo) && <div className="empty"><p>Selecciona un lote para continuar.</p><button className="btn btn-primary" onClick={() => ir('inicio')}>Ver mis lotes</button></div>}
       </main>
       <footer className="footer"><div className="container footer-inner"><span>AgroFerti MIC · Grupo 1 · SENA</span><span>Prototipo educativo</span></div></footer>

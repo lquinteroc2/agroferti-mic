@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { OrigenBadge, ProductoDetalle, resumenContenido } from './ProductoDetalle';
 import { ProductoForm } from './ProductoForm';
@@ -26,10 +26,13 @@ function precioResumido(v: ProductoVerificado): string {
     : `${bulto} · Sin precio registrado`;
 }
 
-/** Catálogo de fertilizantes según su etiqueta, común a todos los lotes. */
-export function ProductosSeccion() {
+/**
+ * Catálogo de fertilizantes según su etiqueta, común a todos los lotes. Desde el buscador se puede
+ * llegar con la búsqueda de fertilizantes ya escrita (`inicial.catalogo`) o con un producto abierto.
+ */
+export function ProductosSeccion({ inicial }: { inicial?: { catalogo?: string; productoId?: string } } = {}) {
   const [aviso, setAviso] = useState<Aviso>(null);
-  const [pestana, setPestana] = useState<'mios' | 'catalogo'>('mios');
+  const [pestana, setPestana] = useState<'mios' | 'catalogo'>(inicial?.catalogo !== undefined ? 'catalogo' : 'mios');
   // El error de lectura se captura aquí para mostrar un mensaje en lugar de romper la pantalla.
   const lectura = useLiveQuery<Lectura>(async () => {
     try {
@@ -45,6 +48,11 @@ export function ProductosSeccion() {
   // Los productos sirven para todos los lotes: el precio DANE se toma del departamento más frecuente de ellos.
   const departamento = useLiveQuery(async () => departamentoPreferido(await db.lotes.toArray()), [], undefined);
   const { modo, modoVisible, seleccionado, esperando } = seleccion;
+  useEffect(() => {
+    if (inicial?.productoId) seleccion.abrir('ver', inicial.productoId);
+    // Solo al llegar a la pantalla.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function abrir(m: ModoSeccion, id?: string | null) {
     setAviso(null);
@@ -133,7 +141,7 @@ export function ProductosSeccion() {
       </div>}
 
       {modoVisible === 'lista' && pestana === 'catalogo' && <div id="panel-productos" role="tabpanel" aria-labelledby="pestana-catalogo">
-        <CatalogoFertilizantes referencias={referencias} departamentoPreferido={departamento} registrosPropios={new Set((productos ?? []).flatMap(v => (v.producto?.registroIca ? [v.producto.registroIca] : [])))} onAgregar={agregarDeCatalogo} />
+        <CatalogoFertilizantes textoInicial={inicial?.catalogo} referencias={referencias} departamentoPreferido={departamento} registrosPropios={new Set((productos ?? []).flatMap(v => (v.producto?.registroIca ? [v.producto.registroIca] : [])))} onAgregar={agregarDeCatalogo} />
       </div>}
 
       {modoVisible === 'lista' && pestana === 'mios' && (

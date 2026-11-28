@@ -29,15 +29,17 @@ const POR_PAGINA = 30;
  * Todos los fertilizantes del catálogo de referencia (registro ICA vigente y precios DANE), para
  * buscar qué existe en el mercado y de qué está compuesto. Uno se agrega a "Mis productos" con un toque.
  */
-export function CatalogoFertilizantes({ referencias, registrosPropios, departamentoPreferido, onAgregar }: {
+export function CatalogoFertilizantes({ referencias, registrosPropios, departamentoPreferido, onAgregar, textoInicial = '' }: {
   referencias: ReadonlyArray<FertilizanteReferencia>;
+  /** Búsqueda ya escrita (al llegar desde el buscador de la app). */
+  textoInicial?: string;
   /** Registros ICA que ya están en "Mis productos". */
   registrosPropios: ReadonlySet<string>;
   /** Departamento más frecuente de los lotes: su precio DANE (o el del más cercano) viene elegido. */
   departamentoPreferido?: string;
   onAgregar: (r: FertilizanteReferencia, departamento?: string, sinPrecioEn?: string) => Promise<void>;
 }) {
-  const [texto, setTexto] = useState('');
+  const [texto, setTexto] = useState(textoInicial);
   const [formas, setFormas] = useState<string[]>([]);
   const [mostrar, setMostrar] = useState(POR_PAGINA);
   const resultado = useMemo(() => filtrarCatalogo(referencias, { texto, formas }), [referencias, texto, formas]);

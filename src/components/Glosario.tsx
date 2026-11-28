@@ -15,15 +15,15 @@ function Definicion({ t }: { t: TerminoGlosario }) {
 }
 
 /** Glosario completo para el productor, con buscador y filtro por tema. */
-export function Glosario({ onVolver }: { onVolver: () => void }) {
-  const [texto, setTexto] = useState('');
+export function Glosario({ onVolver, textoInicial = '', textoVolver = 'Volver a Cómo funciona' }: { onVolver: () => void; textoInicial?: string; textoVolver?: string }) {
+  const [texto, setTexto] = useState(textoInicial);
   const [categoria, setCategoria] = useState<CategoriaGlosario | ''>('');
   const resultado = useMemo(() => buscarEnGlosario(texto, categoria || undefined), [texto, categoria]);
   const buscando = texto.trim().length > 0;
 
   return (
     <div className="page-narrow glosario">
-      <button className="back" onClick={onVolver}>← Volver a Cómo funciona</button>
+      <button className="back" onClick={onVolver}>← {textoVolver}</button>
       <div className="section-kicker">GUÍA PARA EL PRODUCTOR</div>
       <h1>Glosario</h1>
       <p className="muted">Qué quiere decir cada palabra que aparece en la app, explicada en pocas líneas. Toca un tema o escribe la palabra que buscas.</p>

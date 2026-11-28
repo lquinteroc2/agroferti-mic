@@ -525,3 +525,22 @@
 h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
 .pasos-navegacion .link-button{justify-content:center}
 .barra-pasos-segmentos{padding:3px}
+
+/* Buscador general (28 de noviembre de 2026) */
+.lupa{flex-shrink:0}
+.nav-link .lupa{margin-right:6px;vertical-align:-3px}
+.boton-buscar{display:grid;place-items:center;width:44px;height:44px;border:1px solid #d9e2d8;border-radius:12px;background:white;color:#27503c}
+.boton-buscar.selected,.boton-buscar:hover{background:#edf3ed}
+.buscador h1{font-size:2rem;margin-bottom:12px}
+.buscador form{margin-bottom:8px}
+.buscador-inicio .glosario-temas{margin-top:12px}
+.buscador-grupo{margin-top:26px}
+.buscador-grupo h2{font-size:1.15rem;margin-bottom:10px}
+.buscador-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lot-card.resultado{width:100%;min-height:0;padding:14px 16px}
+.atajo{background:white;border:1px solid #e0e7dd;border-radius:12px;padding:14px 16px}
+.atajo>strong{font-family:Manrope,sans-serif;color:#1d4432}
+.atajo p{margin:4px 0 10px;font-size:.9rem;color:#5f7468}
+.atajo-botones{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.atajo-botones .hint{margin:0}
+.buscador-grupo .link-button{margin-top:6px}

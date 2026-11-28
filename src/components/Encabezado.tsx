@@ -25,7 +25,12 @@ export function Avatar({ usuario, tamano = 36 }: { usuario: EstadoNube['usuario'
   return <span className="avatar avatar-inicial" style={{ width: tamano, height: tamano, fontSize: tamano * 0.45 }} aria-hidden="true">{inicial}</span>;
 }
 
-export type Seccion = 'inicio' | 'productos' | 'ayuda' | 'cuenta';
+export type Seccion = 'inicio' | 'productos' | 'ayuda' | 'cuenta' | 'buscar';
+
+/** Lupa del buscador. */
+function Lupa() {
+  return <svg className="lupa" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>;
+}
 
 /** Estado de la copia en la nube, para el punto de color sobre la foto y su texto para lectores de pantalla. */
 function estadoSincronizacion(enLinea: boolean, fase: FaseSincronizacion, cambiosLocales: boolean): { clase: string; texto: string } {
@@ -39,7 +44,7 @@ function estadoSincronizacion(enLinea: boolean, fase: FaseSincronizacion, cambio
   return { clase: 'pendiente', texto: 'preparando la sincronización' };
 }
 
-const SECCIONES: ReadonlyArray<[Seccion, string]> = [['inicio', 'Mis lotes'], ['productos', 'Productos'], ['ayuda', 'Cómo funciona']];
+const SECCIONES: ReadonlyArray<[Seccion, string]> = [['inicio', 'Mis lotes'], ['productos', 'Productos'], ['ayuda', 'Cómo funciona'], ['buscar', 'Buscar']];
 
 /**
  * Encabezado de la app con sesión. En computador: secciones, avatar, saludo, correo y Cerrar sesión
@@ -94,7 +99,7 @@ export function Encabezado({ seccion, enRaiz = true, onIr, estado, enLinea }: {
   const { usuario } = estado;
   const saludo = saludoDe(usuario);
   const enlaces = (claseExtra = '') => SECCIONES.map(([s, texto]) =>
-    <button key={s} type="button" className={`nav-link${seccion === s ? ' selected' : ''}${claseExtra}`} aria-current={seccion === s ? (enRaiz ? 'page' : 'true') : undefined} onClick={() => ir(s)}>{texto}</button>);
+    <button key={s} type="button" className={`nav-link${seccion === s ? ' selected' : ''}${claseExtra}`} aria-current={seccion === s ? (enRaiz ? 'page' : 'true') : undefined} onClick={() => ir(s)}>{s === 'buscar' && <Lupa />}{texto}</button>);
 
   return (
     <header className="topbar">
@@ -119,6 +124,7 @@ export function Encabezado({ seccion, enRaiz = true, onIr, estado, enLinea }: {
         </div>
 
         <div className="usuario-movil">
+          <button type="button" className={`boton-buscar${seccion === 'buscar' ? ' selected' : ''}`} aria-label="Buscar en la app" aria-current={seccion === 'buscar' ? 'page' : undefined} onClick={() => ir('buscar')}><Lupa /></button>
           <button type="button" className="usuario-boton" aria-current={enCuenta ? 'page' : undefined} onClick={() => ir('cuenta')}>
             <span className="avatar-nube"><Avatar usuario={usuario} tamano={34} /><span className={`punto-nube punto-nube-${nube.clase}`} aria-hidden="true" /></span>
             <span className="sr-only">Hola, {saludo}: Mi cuenta, {nube.texto}</span>
