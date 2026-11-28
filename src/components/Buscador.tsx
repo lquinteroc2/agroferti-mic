@@ -13,7 +13,9 @@ export type DestinoBusqueda =
   | { vista: 'detalle'; loteId: string; paso?: IdPaso }
   | { vista: 'informe'; loteId: string }
   | { vista: 'productos'; catalogo?: string; productoId?: string }
-  | { vista: 'glosario'; texto?: string };
+  | { vista: 'glosario'; texto?: string }
+  /** El buscador con algo ya escrito (desde el asistente). */
+  | { vista: 'buscar'; texto: string };
 
 const SUGERENCIAS = ['¿Cómo registro una aplicación?', 'Bulto', 'Urea', 'P₂O₅', '¿Cuánto cuesta fertilizar?', 'Cerrar el ciclo'];
 const MAXIMO = 5;
@@ -109,7 +111,7 @@ export function Buscador({ texto, onTexto, avances, onIr }: {
 }
 
 /** Un "cómo hacerlo": qué se hace y el botón que lleva allí (en los pasos del lote, uno por lote). */
-function AtajoResultado({ a, lotes, onIr }: { a: Atajo; lotes: ReadonlyArray<Lote>; onIr: (d: DestinoBusqueda) => void }) {
+export function AtajoResultado({ a, lotes, onIr }: { a: Atajo; lotes: ReadonlyArray<Lote>; onIr: (d: DestinoBusqueda) => void }) {
   const d = a.destino;
   const porLote = d.tipo === 'paso' || d.tipo === 'informe';
   const irALote = (l: Lote) => onIr(d.tipo === 'paso' ? { vista: 'detalle', loteId: l.id, paso: d.paso } : { vista: 'informe', loteId: l.id });

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { useLiveQuery } from 'dexie-react-hooks';
 import { FichaLote } from './components/FichaLote';
 import { Buscador, type DestinoBusqueda } from './components/Buscador';
+import { Asistente } from './components/Asistente';
 import { Encabezado, Logo, saludoDe } from './components/Encabezado';
 import { InformeGeneral } from './components/InformeGeneral';
 import { InformeLote } from './components/InformeLote';
@@ -141,6 +142,7 @@ export default function App() {
     else if (d.vista === 'informe') ir('informe', d.loteId);
     else if (d.vista === 'productos') ir('productos', null, { consulta: d.catalogo, productoId: d.productoId });
     else if (d.vista === 'glosario') ir('glosario', null, { consulta: d.texto });
+    else if (d.vista === 'buscar') { setTextoBusqueda(d.texto); ir('buscar', null); }
     else ir(d.vista, null);
   }
 
@@ -261,7 +263,7 @@ export default function App() {
         {vista === 'buscar' && <Buscador texto={textoBusqueda} onTexto={setTextoBusqueda} avances={avances} onIr={irDesdeBusqueda} />}
 
         {vista === 'ayuda' && <div className="page-narrow help"><div className="section-kicker">GUÍA PARA EL PRODUCTOR</div><h1>Cómo funciona AgroFerti MIC</h1><p className="muted">Organiza la información de tus lotes y registra lo que realmente pasa en el campo. Funciona en el celular y en el computador, también sin internet. Cada lote se trabaja en cinco pasos. Al abrir un lote ves los cinco, con lo que ya hiciste y el que te toca ahora, marcado con <strong>Ahora</strong>. Abre un paso para trabajar en él; al final de cada paso hay botones para ir al anterior o al siguiente.</p>
-          <div className="ayuda-glosario"><p>¿Hay una palabra que no entiendes? El glosario explica cada término de la app.</p><button className="btn btn-outline" onClick={() => ir('glosario')}>Abrir el glosario</button></div>
+          <div className="ayuda-glosario"><p>¿Hay una palabra que no entiendes? El glosario explica cada término de la app. ¿Tienes una duda? Toca <strong>Asistente</strong>, abajo a la derecha.</p><button className="btn btn-outline" onClick={() => ir('glosario')}>Abrir el glosario</button></div>
           <div className="help-item"><span>1</span><div><h3>Crea tus lotes</h3><p>En <strong>Mis lotes</strong>, registra cada terreno con su nombre, cultivo, área, fecha de siembra y ubicación.</p></div></div>
           <div className="help-item"><span>2</span><div><h3>Registra el análisis de suelo</h3><p>En el paso 2 del lote, adjunta el informe del laboratorio o copia sus resultados tal como aparecen. Si el informe trae la <Termino id="profundidad">profundidad de muestreo</Termino> y la <Termino id="densidad-aparente">densidad aparente</Termino>, la app también expresa cada resultado en kilos por hectárea de la <Termino id="capa-arable">capa arable</Termino>. Esos kilos no son una dosis.</p></div></div>
           <div className="help-item"><span>3</span><div><h3>Prepara el plan de fertilización</h3><p>En el paso 3, crea una propuesta de plan: la app te propone las metas de nitrógeno, fósforo y potasio según tu análisis de suelo y la zona, y te sugiere fertilizantes con registro ICA para cubrirlas. Con eso calcula cuánto aplicar, cuántos bultos y cuánto cuesta. Puedes cambiar todo antes de guardar; después, el plan se revisa y se aprueba.</p></div></div>
@@ -276,6 +278,7 @@ export default function App() {
         {((vista === 'editar' || vista === 'detalle' || vista === 'informe') && !activo) && <div className="empty"><p>Selecciona un lote para continuar.</p><button className="btn btn-primary" onClick={() => ir('inicio')}>Ver mis lotes</button></div>}
       </main>
       <footer className="footer"><div className="container footer-inner"><span>AgroFerti MIC · Grupo 1 · SENA</span><span>Prototipo educativo</span></div></footer>
+      <Asistente avances={avances} onIr={irDesdeBusqueda} />
     </div>
   );
 }
