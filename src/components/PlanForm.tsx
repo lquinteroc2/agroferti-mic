@@ -235,7 +235,7 @@ export function PlanForm({ inicial, lote, productos, analisis, onGuardar, onCanc
       </fieldset>
 
       <SugerenciasPlan cultivo={lote.cultivo} analisis={analisis.find(a => a.id === entrada.analisisReferenciaId)}
-        reglas={reglas ?? []} descargadas={reglas !== undefined} zonaLote={lote.zona} onGuardarZona={onGuardarZona}
+        reglas={reglas ?? []} descargadas={reglas !== undefined} zonaLote={lote.zona} departamento={departamentoLote} onGuardarZona={onGuardarZona}
         onUsar={usarSugerencia} onUsarTodas={s => s.forEach(usarSugerencia)} />
 
       <fieldset className="form-group">

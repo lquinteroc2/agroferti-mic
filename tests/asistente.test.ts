@@ -48,6 +48,8 @@ test('asistente: lo escrito se responde con el buscador y sugiere temas parecido
 
   assert.ok(temasParecidos('cuánto cuesta').includes('plan-costo'));
   assert.ok(temasParecidos('bray').includes('analisis-metodo'));
+  assert.ok(temasParecidos('¿qué zona elijo?').includes('plan-zona'));
+  assert.ok(temasParecidos('subpáramo o altiplano').includes('plan-zona'));
 
   const nada = responderTexto('zzzz qqqq', datos);
   assert.equal(nada.atajo, undefined);

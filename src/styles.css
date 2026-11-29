@@ -293,8 +293,6 @@
 /* Metas sugeridas según referencias técnicas */
 .sugerencias{background:#f6faf3;border:1px solid #cfe2c6;border-radius:12px;padding:14px 16px;margin:16px 0}
 .sugerencias h3{margin:0 0 8px;font-size:1rem;color:#194c3b}
-.sugerencias-region{display:flex;flex-direction:column;gap:6px;font-size:.85rem;font-weight:700;color:#344d3e;margin:8px 0}
-.sugerencias-region select{border:1px solid #d7e0d6;border-radius:9px;padding:11px 12px;background:white}
 .sugerencias-lista{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}
 .sugerencias-lista li{display:flex;gap:12px;align-items:center;justify-content:space-between;background:white;border:1px solid #e0e7dd;border-radius:10px;padding:10px 12px}
 .sugerencias-lista li>div{display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -419,7 +417,24 @@
 .requisitos-lista li.falta::before{content:"✗";color:#9f3b34}
 .requisitos-lista li.cumple{color:#3c5a3a}
 .requisitos-lista small{display:block;margin-top:2px;color:#6b5320}
-.sugerencias-zona{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 14px;margin-bottom:12px}
+.sugerencias-zona{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 14px;margin-top:8px}
+.sugerencias-zona:empty{display:none}
+/* ¿En qué zona está tu lote? (formulario del lote y metas del plan) */
+.zona-lote{grid-column:1 / -1;border:1px solid #e0e7dd;border-radius:12px;padding:14px 16px;margin:0 0 12px;min-width:0;background:#fdfefc}
+.zona-lote legend{font-weight:800;color:#344d3e;padding:0 6px;font-size:.95rem}
+.zona-lote .zona-intro{margin:0 0 10px;font-size:.86rem;color:#5f7468}
+.zona-lote .hint{margin:0 0 10px}
+.zona-opciones{display:grid;gap:8px}
+.zona-lote label.zona-opcion{display:flex;flex-direction:row;align-items:flex-start;gap:10px;border:1px solid #d7e0d6;border-radius:10px;padding:12px;background:white;cursor:pointer;font-weight:400;color:#344d3e;font-size:.9rem}
+.zona-lote label.zona-opcion.elegida{border-color:#194c3b;background:#f1f7f2;box-shadow:inset 0 0 0 1px #194c3b}
+.zona-lote .zona-opcion input[type=radio]{width:20px;height:20px;margin:1px 0 0;padding:0;flex-shrink:0;accent-color:#194c3b}
+.zona-opcion > span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.zona-opcion strong{font-size:.98rem;color:#194c3b}
+.zona-opcion small{display:block;font-weight:400;color:#5f7468;font-size:.84rem}
+.zona-opcion small.zona-nombre{font-style:italic}
+.zona-etiqueta{align-self:flex-start;font-style:normal;font-size:.76rem;font-weight:700;border-radius:999px;padding:2px 9px;background:#f1efe9;color:#6b5d45}
+.zona-etiqueta.corresponde{background:#e3f1e3;color:#1f5a32}
+.zona-lote .zona-pie{display:block;margin-top:10px}
 .sugerencias-zona .link-button{min-height:44px}
 
 /* Revisión UX, tanda 4: camino guiado */

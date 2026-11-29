@@ -5,6 +5,8 @@ import { nombreCultivo } from '../lib/formato';
 import type { AnalisisVerificado, Cultivo } from '../types';
 import { Terminos } from './Terminos';
 import { zonaLoteValida } from '../lib/validacion';
+import { A_QUIEN_PREGUNTAR } from '../lib/zonas';
+import { ZonaLoteCampo } from './ZonaLoteCampo';
 
 const TIPO_FUENTE: Record<string, string> = {
   'oficial-colombia': 'Fuente oficial colombiana',
@@ -16,7 +18,7 @@ const TIPO_FUENTE: Record<string, string> = {
 /** Qué hacer para cumplir un requisito que falta. */
 function comoCumplir(r: RequisitoSugerencias): string {
   if (r.clave === 'analisis') return 'Elígelo arriba, en «¿Con qué análisis te proponemos las metas?».';
-  if (r.clave === 'zona') return 'Elígela aquí abajo.';
+  if (r.clave === 'zona') return 'Elígela aquí abajo, en «¿En qué zona está tu lote?».';
   return r.motivo ? `${r.motivo} Para corregirlo, edita el análisis.` : 'Depende del análisis que elijas.';
 }
 
@@ -25,7 +27,7 @@ function comoCumplir(r: RequisitoSugerencias): string {
  * primero lo que falta para poder proponerlas y después los rangos con su cita. Al usarlas, la meta
  * se propone con el punto medio del rango y el usuario puede cambiarla antes de guardar.
  */
-export function SugerenciasPlan({ cultivo, analisis, reglas, descargadas, zonaLote, onGuardarZona, onUsar, onUsarTodas }: {
+export function SugerenciasPlan({ cultivo, analisis, reglas, descargadas, zonaLote, departamento, onGuardarZona, onUsar, onUsarTodas }: {
   cultivo: Cultivo;
   analisis?: AnalisisVerificado;
   reglas: ReadonlyArray<ReglaDosis>;
@@ -33,6 +35,8 @@ export function SugerenciasPlan({ cultivo, analisis, reglas, descargadas, zonaLo
   descargadas: boolean;
   /** Zona guardada en el lote: se usa sin volver a elegirla. */
   zonaLote?: string;
+  /** Departamento del lote: con él se aconseja qué zona elegir. */
+  departamento?: string;
   /** Guarda la zona elegida en el lote, para las próximas propuestas. */
   onGuardarZona?: (zona: string) => Promise<void>;
   onUsar: (s: Sugerencia) => void;
@@ -81,19 +85,18 @@ export function SugerenciasPlan({ cultivo, analisis, reglas, descargadas, zonaLo
             </li>)}</ul>}
           </div>}
 
-          {regiones.length > 0 && <div className="sugerencias-zona">
-            <label className="sugerencias-region">Zona del lote
-              <select value={region} onChange={e => { setElegida(e.target.value); setAvisoZona(null); }}>
-                <option value="">Elige la zona…</option>
-                {regiones.map(r => <option key={r} value={r}>{r}</option>)}
-              </select>
-            </label>
-            {region && region !== zonaLote && onGuardarZona && zonaLoteValida(region) && <button type="button" className="link-button" disabled={guardandoZona} onClick={() => void guardarZona()}>
-              {guardandoZona ? 'Guardando…' : 'Guardar como zona del lote (para no elegirla otra vez)'}
-            </button>}
-            {region && region === zonaLote && !avisoZona && <small className="muted">Es la zona guardada en el lote.</small>}
-            {avisoZona && <small className={avisoZona.error ? 'field-error' : 'muted'} role={avisoZona.error ? 'alert' : 'status'}>{avisoZona.texto}</small>}
-          </div>}
+          {regiones.length > 0 && <ZonaLoteCampo nombre="zona-plan" regiones={regiones} valor={region} onCambiar={z => { setElegida(z); setAvisoZona(null); }}
+            departamento={departamento}
+            sinDepartamento="Si guardas el departamento del lote (paso 1, «Editar información»), la app te dice qué zona le corresponde."
+            textoNoSe={`Sin zona, la app no te propone metas: pregúntale ${A_QUIEN_PREGUNTAR} y escríbelas tú.`}>
+            <div className="sugerencias-zona">
+              {region && region !== zonaLote && onGuardarZona && zonaLoteValida(region) && <button type="button" className="link-button" disabled={guardandoZona} onClick={() => void guardarZona()}>
+                {guardandoZona ? 'Guardando…' : 'Guardar como zona del lote (para no elegirla otra vez)'}
+              </button>}
+              {region && region === zonaLote && !avisoZona && <small className="muted">Es la zona guardada en el lote.</small>}
+              {avisoZona && <small className={avisoZona.error ? 'field-error' : 'muted'} role={avisoZona.error ? 'alert' : 'status'}>{avisoZona.texto}</small>}
+            </div>
+          </ZonaLoteCampo>}
 
           {resultado.sugerencias.length > 1 && onUsarTodas && <button type="button" className="btn btn-primary btn-small" onClick={() => onUsarTodas(resultado.sugerencias)}>Usar las {resultado.sugerencias.length} metas propuestas</button>}
           {resultado.sugerencias.length > 0 && <ul className="sugerencias-lista">

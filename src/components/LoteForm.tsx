@@ -5,10 +5,12 @@ import { ErrorPersistencia } from '../lib/repositorioAnalisis';
 import { areaLoteATexto, UNIDADES_AREA, validarAreaEnUnidad, zonaLoteValida, type UnidadArea } from '../lib/validacion';
 import { opcionesCultivo, type Cultivo, type Lote } from '../types';
 import { NotaObligatorios } from './Campo';
-import type { ReglaDosis } from '../lib/referencias';
+import { departamentoNombrado, type ReglaDosis } from '../lib/referencias';
 import { regionesDelCultivo } from '../lib/sugerencias';
 import { DEPARTAMENTOS_COLOMBIA } from '../lib/departamentos';
 import { Terminos } from './Terminos';
+import { ZonaLoteCampo } from './ZonaLoteCampo';
+import { A_QUIEN_PREGUNTAR } from '../lib/zonas';
 
 export interface DatosLote {
   nombre: string;
@@ -107,19 +109,16 @@ export function LoteForm({ inicial, onGuardar, onCancelar, reglas }: Props) {
             {DEPARTAMENTOS_COLOMBIA.map(d => <option key={d} value={d}>{d}</option>)}
             {departamento && !DEPARTAMENTOS_COLOMBIA.includes(departamento) && <option value={departamento}>{departamento}</option>}
           </select>
-          <small>Con él, la app usa el precio de referencia del DANE de tu departamento para los fertilizantes.</small>
+          <small>Con él, la app usa el precio de referencia del DANE de tu departamento para los fertilizantes y te dice qué zona le corresponde al lote.</small>
         </label>
         <label>Ubicación o referencia
           <input value={ubicacion} onChange={e => setUbicacion(e.target.value)} maxLength={140} placeholder="Ej. Vereda, municipio o sector" />
         </label>
-        {(zonas.length > 0 || zona) && <label className="full">Zona del lote
-          <select value={zona} onChange={e => setZona(e.target.value)}>
-            <option value="">Sin elegir</option>
-            {zonas.map(z => <option key={z} value={z}>{z}</option>)}
-            {zona && !zonas.includes(zona) && <option value={zona}>{zona}{reglas ? ' (no está en las referencias actuales)' : ''}</option>}
-          </select>
-          <small>La región de las referencias técnicas. Con ella, el plan te propone las metas de nitrógeno, fósforo y potasio sin volver a elegirla. Puedes dejarla para después.</small>
-        </label>}
+        {(zonas.length > 0 || zona) && <ZonaLoteCampo nombre="zona-lote" regiones={zonas} valor={zona} onCambiar={setZona} departamento={departamentoNombrado({ departamento, ubicacion })}
+          extra={zona ? { zona, nota: reglas ? 'No está en las referencias actuales.' : 'Las referencias técnicas aún no están en este dispositivo.' } : undefined}
+          textoNoSe={`Puedes dejarla para después y preguntarle ${A_QUIEN_PREGUNTAR}. Sin zona, el plan no te propone metas.`}>
+          <small className="zona-pie">Se guarda en el lote: el plan te propone las metas de nitrógeno, fósforo y potasio de esa zona sin volver a preguntarla.</small>
+        </ZonaLoteCampo>}
       </div>
       <Terminos ids={['lote', 'hectarea', 'fanegada', 'zona']} />
       {error && <p role="alert" className="error">{error}</p>}

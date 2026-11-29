@@ -18,7 +18,9 @@ export type Bloque =
   /** En qué paso va cada lote de la persona y qué le falta. */
   | { tipo: 'mis-lotes' }
   /** El plan de cada lote y su costo estimado. */
-  | { tipo: 'costos' };
+  | { tipo: 'costos' }
+  /** La zona de cada lote y la que le corresponde según su departamento. */
+  | { tipo: 'zonas' };
 
 export interface Tema {
   id: string;
@@ -79,7 +81,15 @@ export const TEMAS: ReadonlyArray<Tema> = [
       t('El plan es el paso 3. La app propone las metas de nitrógeno, fósforo y potasio según tu análisis y la zona del lote, y sugiere fertilizantes con registro ICA para cubrirlas. Calcula cuánto aplicar por hectárea, los kilos para tu lote, los bultos y el costo, y explica cada operación en «Ver cómo se calculó».'),
       a('plan')
     ],
-    opciones: ['plan-costo', 'plan-calculo', 'p-p2o5', 'plan-estados'] },
+    opciones: ['plan-costo', 'plan-zona', 'plan-calculo', 'p-p2o5', 'plan-estados'] },
+  { id: 'plan-zona', boton: '¿Qué zona elijo para mi lote?', claves: 'zona zonas region subparamo altiplano paramo altura elegir cual escoger',
+    respuesta: [
+      t('La zona cambia cuánto fertilizante te propone la tabla de metas de papa. Así van tus lotes:'),
+      { tipo: 'zonas' },
+      g('zona'),
+      a('editar-lote')
+    ],
+    opciones: ['plan', 'plan-calculo'] },
   { id: 'plan-costo', boton: '¿Cuánto cuesta el plan de mi lote?', claves: 'costo cuesta precio plata plan lote',
     respuesta: [{ tipo: 'costos' }, g('costo-estimado')], opciones: ['precios', 'plan-calculo'] },
   { id: 'plan-calculo', boton: '¿Cómo calcula la cantidad?', claves: 'calcula calculo formula dosis kilos bultos cantidad',

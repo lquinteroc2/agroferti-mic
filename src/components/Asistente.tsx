@@ -6,7 +6,9 @@ import { nombrePaso, pasoActual, posicionPaso, type AvanceLote } from '../lib/av
 import { pesos } from '../lib/formato';
 import { terminoGlosario } from '../lib/glosario';
 import { useCapaAtras } from '../lib/navegacion';
-import { departamentoPreferido, nombreMes, precioParaDepartamento, resumenComposicion, type FertilizanteReferencia } from '../lib/referencias';
+import { regionesDelCultivo } from '../lib/sugerencias';
+import { guiaZona, resumenZonaLote } from '../lib/zonas';
+import { departamentoNombrado, departamentoPreferido, nombreMes, precioParaDepartamento, resumenComposicion, type FertilizanteReferencia } from '../lib/referencias';
 import type { Lote } from '../types';
 import { AtajoResultado, type DestinoBusqueda } from './Buscador';
 
@@ -32,7 +34,9 @@ export function Asistente({ avances, onIr }: { avances?: Map<string, AvanceLote>
   const boton = useRef<HTMLButtonElement>(null);
   const lotes = useLiveQuery(() => db.lotes.orderBy('createdAt').reverse().toArray(), [], [] as Lote[]);
   const productos = useLiveQuery(async () => (await repositorioProductos.listar()).filter(p => p.id), [], []);
-  const fertilizantes = useLiveQuery(async () => (await leerReferencias())?.conjunto.fertilizantes ?? [], [], [] as FertilizanteReferencia[]);
+  const conjunto = useLiveQuery(async () => (await leerReferencias())?.conjunto ?? null, [], null);
+  const fertilizantes = useMemo(() => conjunto?.fertilizantes ?? [] as FertilizanteReferencia[], [conjunto]);
+  const regiones = useMemo(() => regionesDelCultivo(conjunto?.reglasDosis ?? [], 'papa'), [conjunto]);
   const departamento = useMemo(() => departamentoPreferido(lotes), [lotes]);
 
   // "Atrás" en el celular cierra el asistente.
@@ -91,6 +95,13 @@ export function Asistente({ avances, onIr }: { avances?: Map<string, AvanceLote>
     }
     if (!lotes.length) return <div key={i}><p>Aún no tienes lotes. Empieza por crear uno.</p><AtajoResultado a={atajoPorId('crear-lote')!} lotes={lotes} onIr={ir} /></div>;
     return <ul key={i} className="asistente-lotes">{lotes.map(l => {
+      if (b.tipo === 'zonas') {
+        const dep = departamentoNombrado(l);
+        return <li key={l.id}>
+          <span><strong>{l.nombre}</strong>{dep && <> ({dep})</>}: {resumenZonaLote(guiaZona(dep, regiones), l.zona)}</span>
+          <button type="button" className="btn btn-outline btn-small" onClick={() => ir({ vista: 'detalle', loteId: l.id, paso: 'lote' })}>Abrir el paso 1 →</button>
+        </li>;
+      }
       const av = avances?.get(l.id);
       if (!av) return null;
       if (b.tipo === 'mis-lotes') {

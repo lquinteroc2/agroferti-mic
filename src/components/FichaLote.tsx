@@ -10,6 +10,7 @@ import { nombrePaso, pasoActual, posicionPaso, type AvanceLote, type EtiquetaPas
 import { hayFormularioAbierto } from '../lib/navegacion';
 import { areaM2AHa } from '../lib/calculos';
 import { fechaLegible, formatearNumero, nombreCultivo } from '../lib/formato';
+import { descripcionZona } from '../lib/zonas';
 import type { Lote } from '../types';
 
 /** Título de cada paso (lo ponen las secciones): recibe el foco al abrir el paso. */
@@ -174,7 +175,7 @@ function DatosLote({ lote, onEditar, onInforme, onEliminar }: { lote: Lote; onEd
       <div className="detail-grid">
         <div className="detail-panel"><span>Superficie</span><strong>{formatearNumero(lote.areaM2)} m²</strong><small>{formatearNumero(areaM2AHa(lote.areaM2), 4)} hectáreas</small></div>
         <div className="detail-panel"><span>Fecha de siembra</span><strong className="detail-date">{fechaLegible(lote.fechaSiembra)}</strong><small>Cultivo actual: {nombreCultivo(lote.cultivo).toLowerCase()}</small></div>
-        <div className="detail-panel"><span>Ubicación</span><strong className="detail-date">{[lote.ubicacion, lote.departamento].filter(Boolean).join(', ') || 'No registrada'}</strong><small>{lote.zona ? `Zona: ${lote.zona}` : 'Sin zona: la app la usa para proponer las metas del plan'}</small></div>
+        <div className="detail-panel"><span>Ubicación</span><strong className="detail-date">{[lote.ubicacion, lote.departamento].filter(Boolean).join(', ') || 'No registrada'}</strong><small>{lote.zona ? `Zona: ${descripcionZona(lote.zona)?.corto ?? lote.zona}` : 'Sin zona: elígela en «Editar información» para que el plan te proponga metas'}</small></div>
       </div>
       <div className="detalle-botones datos-lote-botones">
         <button className="btn btn-outline" onClick={onInforme}>Informe para el productor (PDF)</button>
