@@ -215,7 +215,7 @@
         "maxKgHa": 170
       }
     ],
-    "notas": "El N aparece una sola vez para toda la región (la tabla no lo cambia según el análisis).",
+    "notas": "Rango para producciones de alto rendimiento. El N aparece una sola vez para toda la región, en una celda que cubre las tres filas: la tabla no lo cambia según el análisis. Nota de la tabla: «La materia orgánica no se considera un índice de disponibilidad de N». El autor indica que queda a consideración del ingeniero agrónomo de la zona.",
     "fuente": {
       "titulo": "Balance y prospectiva de la investigación en la fertilización de papa en Colombia. En: Memorias I Taller Nacional sobre suelos, fisiología y nutrición vegetal en el cultivo de la papa (CEVIPAPA / MADR, Bogotá, feb. 2005)",
       "autores": "Castro Franco, Hugo E.",
@@ -227,8 +227,8 @@
       "paginaPdf": 45,
       "tabla": "Tabla 2. Recomendaciones para la fertilización de papa (Solanum tuberosum L.) para producciones de alto rendimiento"
     },
-    "transcripcion": "Región: Subpáramos de Cundinamarca y Boyacá | N* | 150-170 (impreso una vez, centrado entre las tres filas de la región)",
-    "verificacion": "por verificar: la celda de N está centrada verticalmente (probable celda combinada para los tres niveles); confirmar visualmente"
+    "transcripcion": "Región: Subpáramos de Cundinamarca y Boyacá | N* | 150-170 (una sola celda para las tres filas de la región) · * La materia orgánica no se considera un índice de disponibilidad de N.",
+    "verificacion": "ok"
   },
   {
     "id": "papa-castro2005-altiplano-p-bajo",
@@ -446,7 +446,7 @@
         "maxKgHa": 160
       }
     ],
-    "notas": "El N aparece una sola vez para toda la región (la tabla no lo cambia según el análisis).",
+    "notas": "Rango para producciones de alto rendimiento. El N aparece una sola vez para toda la región, en una celda que cubre las tres filas: la tabla no lo cambia según el análisis. Nota de la tabla: «La materia orgánica no se considera un índice de disponibilidad de N». El autor indica que queda a consideración del ingeniero agrónomo de la zona.",
     "fuente": {
       "titulo": "Balance y prospectiva de la investigación en la fertilización de papa en Colombia. En: Memorias I Taller Nacional sobre suelos, fisiología y nutrición vegetal en el cultivo de la papa (CEVIPAPA / MADR, Bogotá, feb. 2005)",
       "autores": "Castro Franco, Hugo E.",
@@ -458,7 +458,7 @@
       "paginaPdf": 45,
       "tabla": "Tabla 2. Recomendaciones para la fertilización de papa (Solanum tuberosum L.) para producciones de alto rendimiento"
     },
-    "transcripcion": "Región: Altiplano Cundiboyacense, Nariño y Antioquia | N* | 120-160 (impreso una vez, centrado entre las tres filas de la región)",
-    "verificacion": "por verificar: la celda de N está centrada verticalmente (probable celda combinada para los tres niveles); confirmar visualmente"
+    "transcripcion": "Región: Altiplano Cundiboyacense, Nariño y Antioquia | N* | 120-160 (una sola celda para las tres filas de la región) · * La materia orgánica no se considera un índice de disponibilidad de N.",
+    "verificacion": "ok"
   }
 ]

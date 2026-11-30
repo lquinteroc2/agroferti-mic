@@ -220,6 +220,24 @@ test('datos cargados: papa en el Altiplano con un análisis de EJEMPLO (Bray II)
   assert.ok(cargadas.every(r => r.cultivo === 'papa'));
 });
 
+test('sugerencias: la Tabla 2 de papa está verificada y el N de cada zona vale para los tres niveles', () => {
+  // Verificado el 30 de noviembre de 2026 contra la p. 34 del documento: la celda de N es una sola
+  // para las tres filas de cada región, y su nota dice que la materia orgánica no es índice de N.
+  const datos = JSON.parse(readFileSync(new URL('../data/referencias/dosis.json', import.meta.url), 'utf8')) as unknown[];
+  const cargadas = datos.map(leerReglaDosis).filter(r => r !== null);
+  assert.ok(cargadas.every(r => r.verificacion === 'ok'), 'hay reglas de dosis sin verificar');
+  for (const p of [18, 50, 80]) {
+    const analisis = analisisEjemplo({
+      metodoLaboratorio: 'Bray II (fósforo)',
+      nutrientes: [{ elemento: 'Fósforo', forma: 'P', valor: p, unidad: 'mg/kg' }, { elemento: 'Potasio', forma: 'K', valor: 0.25, unidad: 'cmol(+)/kg' }]
+    });
+    const n = (region: string) => sugerirMetas({ cultivo: 'papa', region, analisis, reglas: cargadas }).sugerencias
+      .filter(s => s.forma === 'N').map(s => `${s.minKgHa}-${s.maxKgHa}`);
+    assert.deepEqual(n('Subpáramos de Cundinamarca y Boyacá'), ['150-170'], `P ${p}`);
+    assert.deepEqual(n('Altiplano Cundiboyacense, Nariño y Antioquia'), ['120-160'], `P ${p}`);
+  }
+});
+
 import { buscarFertilizantes, fertilizantesQueAportan } from '../src/lib/referencias.ts';
 
 test('catálogo: buscar por nombre o grado y elegir los que aportan una forma química', () => {
